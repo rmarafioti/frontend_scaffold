@@ -48,7 +48,7 @@ root
 │   │   └── helpers.js            *mockFetch (the only fake network) and other edge helpers
 │   └── app/
 │       ├── _components/          *all one-time and reusable components
-│       │   ├── AppWrapper.jsx    *Client Component: the accessibility settings, around every page
+│       │   ├── CurrentYear.jsx   *the footer's copyright year: the build year while hydrating, then the visitor's
 │       │   ├── accessibility/    *AccessMenu.jsx and Toggle.jsx (standard on every site)
 │       │   ├── forms/            *ContactForm.jsx and FormModal.jsx (standard on every site); PhotoPicker.jsx (scaffold element, in the contact form); NewsletterForm.jsx (scaffold element, in the Footer)
 │       │   ├── FadeInSection.jsx *scaffold element: a section that fades in when scrolled into view
@@ -57,9 +57,10 @@ root
 │       ├── _data/
 │       │   ├── photos.js         *the site's own photos (placeholders in the template)
 │       │   └── site.js           *the site's name, description and production URL (layout metadata and the feed)
-│       ├── _hooks/               *client-only UI hooks: useModal, useVisibility, usePhotoGallery (scaffold element)
+│       ├── _hooks/               *client-only UI hooks: useAccessSettings (the accessibility menu's state), useModal, useVisibility, usePhotoGallery (scaffold element)
 │       ├── _layout/              *Navbar.jsx and Footer.jsx
 │       ├── _lib/
+│       │   ├── accessSettings.js *the accessibility menu's settings: read and saved in localStorage, applied as data- attributes on <html>
 │       │   ├── cmsFetch.js       *the only place the CMS API is called (server-only)
 │       │   ├── getPosts.js       *scaffold element (with the feed): the posts list, as docs/cms/posts.md specs it
 │       │   ├── buildFeed.js      *scaffold element: the posts as RSS 2.0, one teaser item per post, guid = the post's id
@@ -76,9 +77,10 @@ root
 │       ├── feed.xml/
 │       │   └── route.js          *scaffold element: GET /feed.xml, static, refreshed with the "cms" tag
 │       ├── globals.css           *global styling, the theme variables
-│       ├── layout.js             *root layout (AppWrapper, Navbar, Footer, site-wide metadata)
+│       ├── layout.js             *root layout (the font, the applyAccessSettings script, Navbar, AccessMenu, Footer, site-wide metadata)
 │       └── page.js               *home page
 ├── public/                       *the site's own static files and images (or host its images on Cloudinary)
+│   └── applyAccessSettings.js    *applies the saved accessibility settings to <html> before the first paint (blocking script in <head>)
 ├── docs/
 │   ├── cms/                      *synced unchanged from client-kit, never edited here
 │   └── site.md                   *this site's details, the abilities it uses, its quirks
@@ -125,12 +127,18 @@ Set up once in the template, then kept by every repo made from it:
 
 These are part of every 3D Web Dev client website. They are restyled per site but never removed without Rich saying so.
 
-- **The accessibility menu** (`_components/accessibility/`): Theme (light or dark), Remove Font Style (a plain system font), and Font Size (four steps), with Reset. The visitor's choice in the menu wins over their system preference, in the CSS and in every themed image. Every control is a real button, reachable and usable by keyboard.
+- **The accessibility menu** (`_components/accessibility/`): Theme (light or dark), Remove Font Style (a plain system font), and Font Size (four steps), with Reset. The visitor's choice in the menu wins over their system preference, in the CSS and in every themed image. Every control is a real button, reachable and usable by keyboard. The pattern:
+  - **Every setting is a `data-` attribute on `<html>`** (`data-theme`, `data-plain-font`, `data-font-size`), set by `_lib/accessSettings.js` and handled in CSS. No inline styles.
+  - **Theme:** each colour that differs in the dark theme is written once, as `light-dark(<light>, <dark>)`. `globals.css` sets `color-scheme: light dark` on `:root`, and `light` or `dark` under `[data-theme]`. No `prefers-color-scheme` blocks in a module; themed images stay with `ResponsiveThemeImage`, since `light-dark()` takes only colours.
+  - **Font size:** only the page content (`main`) scales, through `--textScale` (1, 1.125, 1.25, 1.375). A px font size inside `main` is written `calc(<size> * var(--textScale))`; an em size scales with `main`'s own. The navbar and footer keep their sizes.
+  - **Plain font:** every rule that names a font uses `--displayFont` or `--bodyFont`; `[data-plain-font] main` sets both to Arial.
+  - **Remembered:** the settings are saved in `localStorage` (every use guarded, since a browser that blocks site data throws even on reading it). `public/applyAccessSettings.js`, a blocking `<script src>` in `<head>`, applies them before the first paint, so `<html>` has `suppressHydrationWarning`. `useAccessSettings` reads them with `useSyncExternalStore`, the defaults as the server snapshot. Reset clears them and follows the device again.
+  - **Motion:** the menu is always rendered and slides in from the right; closed, it is `visibility: hidden`, so its controls can't be reached. The phone menu slides down from under its bar. The global reduced-motion block in `globals.css` turns both slides off. `<AccessMenu />` comes right after `<Navbar />` in the layout, where its icon shows.
 - **The contact form** (`_components/forms/`): full name, email and message, checked in the browser and again on the server with the CMS's limits, sent through the CMS by `_lib/sendContactMessage.js` (`docs/cms/contact.md`), then a success modal. A hidden honeypot field (`contactCode`) is checked in the server action before the CMS is called. Its questions and whether it takes photos are settled with the client and recorded in `docs/site.md`; extra questions go to the CMS as `extras`. Only Rich decides a site has none; its files are then deleted, not kept unused.
 
 ## Scaffold elements
 
-Optional pieces the template ships so a site can start from them: `FadeInSection`, `ResponsiveImage`, `ResponsiveThemeImage`, `usePhotoGallery`, the `featureOne` to `featureThree` placeholder pages, the RSS feed (`feed.xml/route.js`, `_lib/buildFeed.js` and `_lib/getPosts.js`) the contact form's photo picker (`forms/PhotoPicker.jsx`, `_lib/shrinkPhoto.js` and the body limit in `next.config.mjs`: at most 3 photos, added one at a time, each shrunk to a 1600 px jpg at 0.8, or 0.6 once when still over 1 MB) and the newsletter signup (`forms/NewsletterForm.jsx`, `_lib/subscribeToNewsletter.js`, `newsletter_form.module.css`, the `BUTTONDOWN_API_KEY` var). The feed's items link to a page per post (`docs/cms/posts.md` → A page per post), so a site that keeps the feed builds those pages; its post path is a `FILL:` in `feed.xml/route.js`. In a client website, each one is renamed and used, or deleted once it is clear the site doesn't need it: none is kept unused for later. In the template itself they are kept, and are not raised as dead code.
+Optional pieces the template ships so a site can start from them: `FadeInSection`, `ResponsiveImage` (each source's entry in `_data/photos.js` carries `sizes`, how wide it is shown, and `mobileQuery` matches the site's breakpoint), `ResponsiveThemeImage`, `usePhotoGallery`, the `featureOne` to `featureThree` placeholder pages, the RSS feed (`feed.xml/route.js`, `_lib/buildFeed.js` and `_lib/getPosts.js`) the contact form's photo picker (`forms/PhotoPicker.jsx`, `_lib/shrinkPhoto.js` and the body limit in `next.config.mjs`: at most 3 photos, added one at a time, each shrunk to a 1600 px jpg at 0.8, or 0.6 once when still over 1 MB) and the newsletter signup (`forms/NewsletterForm.jsx`, `_lib/subscribeToNewsletter.js`, `newsletter_form.module.css`, the `BUTTONDOWN_API_KEY` var). The feed's items link to a page per post (`docs/cms/posts.md` → A page per post), so a site that keeps the feed builds those pages; its post path is a `FILL:` in `feed.xml/route.js`. In a client website, each one is renamed and used, or deleted once it is clear the site doesn't need it: none is kept unused for later. In the template itself they are kept, and are not raised as dead code.
 
 ## Anti-Patterns to Avoid
 
@@ -252,6 +260,7 @@ The boundaries, where a mistake breaks the site silently or leaks a secret:
 - **Each `getX()`:** one test of its wiring: the path, its tag and its empty value.
 - **The revalidate route:** `401` with the documented body for a missing header, a wrong secret, and an unset `HEADLESS_CMS_WEBHOOK_SECRET`; `200` and the cms tag expired for the right secret. For the unset-secret case, send a full `Bearer <secret>`, not `"Bearer "` with nothing after it: header values are trimmed, so it arrives as `"Bearer"` and fails on length alone, and the test would pass even with the guard deleted.
 - **`sendContactMessage()`:** a filled honeypot answers as sent without calling fetch; refuses a missing field or a bad email without calling fetch; sends one request to the CMS's contact route with the key, the CSRF header and the message's fields and photos; maps a 400's `fields` onto the form's fields; reports a failure on any other error or a network failure, without logging the key or the message.
+- **`accessSettings`:** the defaults when nothing is saved, the value isn't JSON or a setting is invalid; valid saved settings come back; a throwing `getItem` and a `localStorage` getter that throws a SecurityError give the defaults, and save and clear don't throw.
 - **`shrinkPhoto`:** `scaledSize` keeps the long side at most 1600 px and never scales up.
 - **The photo picker:** turns off at 3 photos, and the added photos are sent with the form.
 - **The contact form's success modal** renders after a successful send.
@@ -312,7 +321,7 @@ When Rich says to commit, first update Progress below to describe the state afte
 Template: these docs were written from the CMS backend (`rmarafioti/3d_wd_backend#125`), and the code matches them since `rmarafioti/frontend_scaffold#21` (which also closed #19, the navbar highlight): the bug fixes, PascalCase names, Server Component pages, the `cmsFetch` and revalidate placeholders with tests, the server-side contact form (`sendContactMessage`), the theme fix (a menu choice beats the system; Reset follows the system), the tooling and CI. Next 16.4.6, React 19.3.1.
 
 - Template images: the hero is in the `frontend_scaffold` Cloudinary folder (the default static folder in `next.config.mjs`); the logo and the success-modal photo are grey placeholders in `public/placeholders/`.
-- Font size steps are 16, 18, 20 and 22px (`AppWrapper.jsx`). Icon buttons are sized as 1em squares with the padding inside, since the global `button` rule would otherwise resize them.
+- Accessibility menu pattern and menu motion (issues #31 and #38, from the Good Boys pilot): settings as `data-` attributes on `<html>`, `light-dark()` themes, `--textScale` on `main` (16, 18, 20 and 22px), `--displayFont`/`--bodyFont`, settings remembered with `public/applyAccessSettings.js`, the menu sliding in from the right and the phone menu sliding down, reduced motion turning both off. `AppWrapper` is gone. The toggle's mobile size (60 × 30) now applies. `ResponsiveImage` takes `mobileQuery`, and each source's `sizes` (with width and height on the mobile `<source>`), so phones fetch a file their width and don't jump; `ResponsiveThemeImage` takes `sizes`. The footer's year is `CurrentYear`. Icon buttons are sized as 1em squares with the padding inside, since the global `button` rule would otherwise resize them.
 - RSS feed and newsletter signup (issue #25), scaffold elements: `/feed.xml` (static, teaser items, guid = the post's id, refreshed by the `cms` tag) and `NewsletterForm` in the Footer, adding subscribers through Buttondown's API (pinned `X-API-Version: 2026-11-10`, double opt-in, a honeypot). The form reuses the contact form's styles, with the field and button on one row. Buttondown is the vendor for Rich's own blog; new-post emails are written by hand in Buttondown until its RSS-to-email add-on is taken. Not yet tested with a real Buttondown key.
 - Contact form through the CMS (issue #28, backend `rmarafioti/3d_wd_backend#126`): `sendContactMessage` posts to `POST /api/public/contact` with the existing `HEADLESS_CMS_*` URL and key; EmailJS and its four vars are gone. A `contactCode` honeypot is checked on the server first; a 400's field messages show next to their fields (`name` → `full_name`, `images.N.content` → photos), and 413, 429, other failures and an unset URL show the general error. The photo picker (scaffold element) adds one photo at a time and turns off at 3, shrinking each to a 1600 px jpg in the browser; `bodySizeLimit` is 4 MB. Tested end to end against the local CMS with the backend session: rows with 0, 1 and 3 photos saved, the honeypot, a bad image, a bad email and a wrong key saved nothing, and a real email with 3 photos arrived. `docs/cms/contact.md` reaches this repo by sync only after the backend is released to production; until then the code's comments point to a file not yet here (it is on client-kit's `feat/contact-ability`).
 - `next dev` 16.4.6 writes `AGENTS.md`, which is committed.

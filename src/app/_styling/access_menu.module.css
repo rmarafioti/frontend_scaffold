@@ -1,25 +1,30 @@
-/* The accessibility menu and its open button (AccessMenu.jsx). */
+/* The accessibility menu and its open button (AccessMenu.jsx). Each colour that differs in the dark
+   theme is written once, with light-dark(). Both sit outside main, so their text never scales
+   with Font Size or loses its font. */
+
+/* The open button */
+
 .accessIcon {
-  font-size: 70px;
-  padding: 1rem;
   position: fixed;
   top: 114px;
   right: 0px;
-  border-radius: 10px;
-  border-bottom-right-radius: 0px;
-  border-top-right-radius: 0px;
-  background-color: var(--background);
   z-index: 1000;
-  box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.4);
-  cursor: pointer;
-  /* A 1em square with the padding inside it, the size the icon had before it became a
-     button (border-box), instead of the global button width. */
+  /* A 1em square with the padding inside it, instead of the global button size. */
   width: 1em;
   height: 1em;
+  padding: 1rem;
+  font-size: 70px;
   color: inherit;
+  background-color: light-dark(var(--background), var(--dm_background));
+  /* A border in the dark theme only: transparent in the light, so the size stays the same. */
+  border: 1px solid light-dark(transparent, var(--foreground));
+  border-right: none;
+  border-radius: 10px 0px 0px 10px;
+  box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
 }
 
-/* The icon fills the button inside its padding. */
+/* The icons fill their buttons inside the padding. */
 .accessIcon svg,
 .sizeItem svg {
   display: block;
@@ -27,22 +32,37 @@
   height: 100%;
 }
 
+/* The menu */
+
 .accessMenu {
-  font-family: Arial, Helvetica, sans-serif;
-  display: flex;
-  flex-direction: column;
   position: fixed;
   top: 114px;
   right: 0px;
-  background: var(--background);
-  padding: 1rem 2rem 1rem 2rem;
-  border-radius: 25px;
-  border-bottom-right-radius: 0px;
-  border-top-right-radius: 0px;
-  width: 400px;
   z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  width: 400px;
+  padding: 1rem 2rem 1rem 2rem;
+  font-family: Arial, Helvetica, sans-serif;
+  background: light-dark(var(--background), var(--dm_background));
+  border: 1px solid light-dark(transparent, var(--foreground));
+  border-right: none;
+  border-radius: 25px 0px 0px 25px;
   box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
+  /* Closed, the menu waits past the right edge (its own width, plus room for its shadow) and is
+     hidden once the slide out ends, so nothing inside it can be reached. Open (.open), it slides
+     in to the left. globals.css turns the slide off for reduced motion. */
+  visibility: hidden;
+  transform: translateX(calc(100% + 1rem));
+  transition:
+    transform 0.3s ease,
+    visibility 0s linear 0.3s;
+}
+
+.accessMenu.open {
   visibility: visible;
+  transform: translateX(0);
+  transition-delay: 0s;
 }
 
 .menuHeader {
@@ -57,11 +77,8 @@
   font-weight: bold;
   color: var(--background);
   background-color: var(--foreground);
+  border: 1px solid var(--foreground);
   cursor: pointer;
-}
-
-.controls {
-  list-style-type: none;
 }
 
 .headerSection,
@@ -91,7 +108,8 @@
 
 .sizeItem {
   font-size: 2.6em;
-  color: var(--foreground);
+  /* Dark text on the light grey in both themes. */
+  color: light-dark(var(--foreground), var(--background));
   padding: 0.8rem;
   margin: 0.4rem;
   border-radius: 8px;
@@ -106,6 +124,13 @@
   border: 1px solid var(--foreground);
 }
 
+/* At the smallest or largest size: there is no further step that way. */
+.sizeItem:disabled {
+  border: none;
+  opacity: 0.4;
+  cursor: default;
+}
+
 .indicators {
   display: flex;
 }
@@ -113,7 +138,7 @@
 .indicator {
   font-size: 12px;
   margin: 0.2rem;
-  color: lightgray;
+  color: light-dark(lightgray, var(--background));
 }
 
 .indicator.active {
@@ -123,55 +148,15 @@
 .resetButton {
   font-family: Arial, Helvetica, sans-serif;
   font-weight: bold;
+  color: light-dark(var(--foreground), var(--background));
   background-color: lightgray;
   align-self: flex-end;
   margin: 1rem 0rem 0.5rem 0rem;
   cursor: pointer;
 }
 
-/* dark mode stylings: a dark system, unless the visitor chose light */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) :is(.accessMenu, .accessIcon) {
-    background-color: var(--dm_background);
-    border: 1px solid var(--foreground);
-    border-right: none;
-  }
-  :root:not([data-theme="light"]) :is(.sizeItem, .resetButton) {
-    color: var(--background);
-  }
-  :root:not([data-theme="light"]) .closeButton {
-    border: 1px solid var(--foreground);
-  }
-  :root:not([data-theme="light"]) .indicator {
-    color: var(--background);
-  }
-  :root:not([data-theme="light"]) .indicator.active {
-    color: var(--foreground);
-  }
-}
-
-[data-theme="dark"] :is(.accessMenu, .accessIcon) {
-  background-color: var(--dm_background);
-  border: 1px solid var(--foreground);
-  border-right: none;
-}
-
-[data-theme="dark"] :is(.sizeItem, .resetButton) {
-  color: var(--background);
-}
-
-[data-theme="dark"] .closeButton {
-  border: 1px solid var(--foreground);
-}
-
-[data-theme="dark"] .indicator {
-  color: var(--background);
-}
-
-[data-theme="dark"] .indicator.active {
-  color: var(--foreground);
-}
 @media (max-width: 667px) {
+  /* On phones the icon sits in the phone bar, left of the hamburger. */
   .accessIcon {
     background-color: var(--foreground);
     color: var(--background);
@@ -181,29 +166,18 @@
     right: 80px;
     width: 45.5px;
     height: 45.5px;
+    border: none;
     border-radius: 25px;
     box-shadow: none;
   }
+
+  /* The full width under the bar, with a line along its top only. */
   .accessMenu {
     top: 96px;
     right: 0px;
     border-radius: 0px;
     width: 100%;
-    border-top: 1px solid lightgray;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .accessMenu {
-      border-left: none;
-      border-bottom: none;
-    }
-  }
-  [data-theme="dark"] .accessMenu {
-    border-left: none;
-    border-bottom: none;
-  }
-  [data-theme="dark"] .accessIcon {
-    color: var(--background);
-    background-color: var(--foreground);
     border: none;
+    border-top: 1px solid light-dark(lightgray, var(--foreground));
   }
 }

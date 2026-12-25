@@ -1,5 +1,5 @@
-/* Global styles: the reset, the theme variables (light, and dark by system or by choice), and the
-   base element styles shared by every page. */
+/* Global styles: the reset, the theme, the accessibility menu's settings, and the base element
+   styles shared by every page. */
 * {
   box-sizing: border-box;
   padding: 0;
@@ -8,27 +8,54 @@
 }
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* The theme: each colour that differs in the dark theme is written once, as
+     light-dark(<light>, <dark>). The browser picks the half matching color-scheme below. */
+  --background: light-dark(#ffffff, #0a0a0a);
+  --foreground: light-dark(#171717, #ededed);
   --dm_background: #3b3840;
 
-  --main-font: "Outfit", serif;
+  /* The site's fonts: --font-outfit is set on <html> by layout.js. Two variables, so a site can
+     give its headings their own font; every rule that names a font uses one of them. */
+  --displayFont: var(--font-outfit), serif;
+  --bodyFont: var(--font-outfit), serif;
+
+  /* The accessibility menu's text size: 1, or larger on the page content (main) below. */
+  --textScale: 1;
 }
 
-/* Dark theme: a dark system, unless the visitor chose light in the accessibility menu, or the
-   visitor chose dark. The choice is data-theme on <html>, set by AppWrapper. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-    color-scheme: dark;
-  }
+/* The theme follows the device, unless the visitor chose one in the accessibility menu (data-theme
+   on <html>, _lib/accessSettings.js). */
+:root {
+  color-scheme: light dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-  --background: #0a0a0a;
-  --foreground: #ededed;
   color-scheme: dark;
+}
+
+/* The accessibility menu's other settings (data- attributes on <html>, _lib/accessSettings.js).
+   Both apply to the page content only: the navbar and footer keep their size and font. A font
+   size in px inside main is written calc(<size> * var(--textScale)); a size in em already scales
+   with main's own. */
+:root[data-font-size="2"] main {
+  --textScale: 1.125;
+}
+
+:root[data-font-size="3"] main {
+  --textScale: 1.25;
+}
+
+:root[data-font-size="4"] main {
+  --textScale: 1.375;
+}
+
+:root[data-plain-font] main {
+  --displayFont: Arial, Verdana, sans-serif;
+  --bodyFont: Arial, Verdana, sans-serif;
 }
 
 html,
@@ -40,21 +67,18 @@ body {
 body {
   color: var(--foreground);
   background: var(--background);
-  font-family: var(--main-font);
-}
-
-/* important for accessibility font reszing */
-.appContainer {
-  font-size: 1rem;
+  font-family: var(--bodyFont);
 }
 
 h1 {
+  font-family: var(--displayFont);
   font-size: 2.5em;
   margin-bottom: 2rem;
 }
 
 h2,
 h3 {
+  font-family: var(--displayFont);
   font-size: 2.5em;
   margin-bottom: 2rem;
 }
@@ -63,11 +87,6 @@ p,
 label,
 button {
   font-size: 1em;
-}
-
-/* accessibility font style */
-.accessible-font {
-  font-family: Arial, Verdana, sans-serif;
 }
 
 a {
@@ -100,6 +119,12 @@ main {
   width: 100%;
   min-height: 100vh;
   padding: 6rem 1rem 6rem 1rem;
+  /* The accessibility menu's text size and font (above) take effect from here. */
+  font-family: var(--bodyFont);
+  font-size: calc(1rem * var(--textScale));
+  /* A word too long for its line at the largest text size breaks rather than spilling out of its
+     box. Words that fit are never broken. */
+  overflow-wrap: break-word;
 }
 
 section {
@@ -142,7 +167,7 @@ form {
 }
 
 button {
-  font-family: var(--main-font);
+  font-family: var(--bodyFont);
   padding: 0.5rem;
   border-radius: 5px;
   width: 120px;
@@ -163,5 +188,17 @@ button {
   }
   form {
     width: 100%;
+  }
+}
+
+/* For visitors who ask for less motion: no fades or slides anywhere. The menus open and close at
+   once, and FadeInSection's sections show at once. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
   }
 }

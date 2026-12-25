@@ -22,19 +22,19 @@
 }
 
 .nav_link:hover {
-  background: rgb(236, 234, 234);
+  color: var(--foreground);
+  background: light-dark(rgb(236, 234, 234), var(--dm_background));
   border-bottom: none;
 }
 
+/* The active link keeps its light gray highlight in both themes, so its text stays dark. */
 .active_link {
+  color: light-dark(var(--foreground), var(--background));
   background: lightgray;
 }
 
+/* The phone bar, and the menu inside it, are hidden on desktop. */
 .mobile_nav {
-  display: none;
-}
-
-.menu {
   display: none;
 }
 
@@ -46,7 +46,7 @@
 
   .mobile_nav {
     position: fixed;
-    background-color: var(--background);
+    background-color: light-dark(var(--background), var(--dm_background));
     display: flex;
     width: 100%;
     align-items: center;
@@ -55,48 +55,42 @@
     z-index: 1000;
   }
 
-  /* mobile menu */
-
-  .menu {
+  /* The mobile menu's panel, right under the bar. It slides down to open: a one-row grid growing
+     from no height to the menu's, with the menu clipped as it grows. Closed, it is hidden once the
+     slide ends, so its links can't be reached. globals.css turns the slide off for reduced
+     motion. */
+  .menuPanel {
+    position: absolute;
+    top: 100%;
+    left: 0;
     width: 100%;
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
     background-color: var(--background);
     border-top: 1px solid lightgray;
+    transition:
+      grid-template-rows 0.3s ease,
+      visibility 0s linear 0.3s;
   }
 
-  .menu.active {
+  .menuPanelOpen {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition-delay: 0s;
+  }
+
+  .menu {
     display: flex;
-    position: fixed;
     flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    list-style: none;
     text-align: center;
-    height: 39vh;
-    z-index: 1000;
   }
-}
 
-/* dark mode stylings: a dark system, unless the visitor chose light */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .nav_link:hover {
-    color: var(--foreground);
-    background: var(--dm_background);
+  .menuItem {
+    display: flex;
+    flex-direction: column;
   }
-  :root:not([data-theme="light"]) .mobile_nav {
-    background-color: var(--dm_background);
-  }
-  /* The active link keeps its light gray highlight, so its text stays dark. */
-  :root:not([data-theme="light"]) .active_link {
-    color: var(--background);
-  }
-}
-
-[data-theme="dark"] .nav_link:hover {
-  color: var(--foreground);
-  background: var(--dm_background);
-}
-
-[data-theme="dark"] .mobile_nav {
-  background-color: var(--dm_background);
-}
-
-[data-theme="dark"] .active_link {
-  color: var(--background);
 }

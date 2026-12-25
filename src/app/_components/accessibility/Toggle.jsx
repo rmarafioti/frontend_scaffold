@@ -4,7 +4,7 @@ import styles from "@/app/_styling/toggle.module.css";
 
 export default function Toggle({ label, onToggle, isToggled }) {
   return (
-    <article className={styles.toggleSection}>
+    <div className={styles.toggleSection}>
       <button
         type="button"
         className={styles.toggleContainer}
@@ -16,6 +16,6 @@ export default function Toggle({ label, onToggle, isToggled }) {
           className={`${styles.toggleButton} ${isToggled ? styles.toggled : ""}`}
         ></span>
       </button>
-    </article>
+    </div>
   );
 }
