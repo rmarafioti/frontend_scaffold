@@ -12,13 +12,14 @@
 .email,
 .message,
 .send {
-  font-size: 20px;
+  font-size: calc(20px * var(--textScale));
   display: flex;
   padding: 0.5rem;
   margin: 0.2rem 0rem 1rem 0rem;
   border-radius: 5px;
   border: 1px solid var(--foreground);
   width: 100%;
+  background-color: light-dark(Field, var(--dm_background));
 }
 
 .message {
@@ -26,9 +27,11 @@
 }
 
 .send {
-  font-size: 18px;
+  font-size: calc(18px * var(--textScale));
   font-weight: 600;
   text-align: center;
+  /* Dark text on the light grey in both themes. */
+  color: light-dark(var(--foreground), var(--background));
   background-color: lightgray;
   padding: 0.8rem 0.5rem 0.8rem 0.5rem;
   border: none;
@@ -43,24 +46,6 @@
 
 .required_error {
   padding-bottom: 0.5rem;
-}
-
-/* dark mode stylings: a dark system, unless the visitor chose light */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) :is(.name, .email, .message) {
-    background-color: var(--dm_background);
-  }
-  :root:not([data-theme="light"]) .send {
-    color: var(--background);
-  }
-}
-
-[data-theme="dark"] :is(.name, .email, .message) {
-  background-color: var(--dm_background);
-}
-
-[data-theme="dark"] .send {
-  color: var(--background);
 }
 
 @media (max-width: 667px) and (hover: none) {

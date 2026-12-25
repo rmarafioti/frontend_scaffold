@@ -23,11 +23,6 @@
     box-shadow 0.3s ease;
 }
 
-.toggleItem {
-  font-size: 30px;
-  margin: 0rem 0.5rem 0rem 0.5rem;
-}
-
 .toggleButton {
   position: absolute;
   background-color: rgba(255, 255, 255, 0.87);
@@ -50,12 +45,7 @@
     width: 100px;
   }
 
-  .toggleItem {
-    font-size: 28px;
-    margin: 0rem 0.1rem 0rem 0.1rem;
-  }
-
-  .toggleConatainer {
+  .toggleContainer {
     height: 30px;
     width: 60px;
   }
