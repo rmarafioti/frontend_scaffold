@@ -12,10 +12,11 @@ const STATIC_FOLDER = "frontend_scaffold";
 // Development only: React needs eval for its error messages, and hot reload needs a websocket.
 const IS_DEV = process.env.NODE_ENV === "development";
 
-// What the browser may load, and from where. FILL: when the site embeds something (a map, a
-// booking widget), add its origins to script-src, connect-src, img-src and frame-src, whichever it
-// needs (a frame-src origin replaces 'none'), and record it in docs/site.md. The CMS and
-// Buttondown aren't listed: only the server calls them.
+// What the browser may load, and from where. It starts strict: anything else the site uses is
+// blocked until its origin is added here. FILL: list what the site loads from elsewhere (maps,
+// widgets, analytics, forms sent from the browser, other image hosts), add each origin to the
+// directive docs/cms/client-website.md → Security policy names, and record it in docs/site.md. The
+// CMS and Buttondown aren't listed: only the server calls them.
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   // 'unsafe-inline' because Next.js puts each page's data in inline scripts, and a static page
