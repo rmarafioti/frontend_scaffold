@@ -14,6 +14,7 @@ Everything particular to this website. The shared CMS docs in `docs/cms/` are sy
 | Pages               | <!-- FILL: one line per route, e.g. `/`: home page (hero, intro, contact form) -->                                                                                          |
 | Newsletter          | <!-- FILL: whether the site keeps the RSS feed (`/feed.xml`) and newsletter signup, the vendor (Buttondown), and the post path the feed links to; else "none" -->           |
 | Contact form        | <!-- FILL: its questions beyond name, email and message (sent as extras), and whether it takes photos (the photo picker); it sends through the CMS, docs/cms/contact.md --> |
+| Embeds              | <!-- FILL: each outside service the pages embed (a map, a booking widget) and its origins in the Content Security Policy (`next.config.mjs`); else "none" -->               |
 
 `next/image` loads only from `3dwd/<media_folder>/` (production uploads), `3dwd-dev/<media_folder>/` (local uploads) and the static image folder, set in `next.config.mjs`.
 

@@ -86,14 +86,14 @@ root
 │   └── site.md                   *this site's details, the abilities it uses, its quirks
 ├── .github/
 │   └── workflows/
-│       └── ci.yml                *copied unchanged from client-kit's templates/ci.yml: jobs cms (drift) and check (lint, Prettier check, test, build)
+│       └── ci.yml                *copied unchanged from client-kit's templates/ci.yml: jobs cms (drift) and check (lint, Prettier check, test, build, npm audit); actions pinned to a SHA
 ├── .env.example                  *the HEADLESS_CMS_* and BUTTONDOWN_API_KEY names, empty values
 ├── .gitignore                    *create-next-app's, plus !.env.example so the example is committed
 ├── .prettierignore               *docs/cms/, so npm run format never reformats the synced docs
 ├── .prettierrc
-├── eslint.config.mjs             *ESLint (Next.js config), run with npm run lint
+├── eslint.config.mjs             *ESLint (Next.js config, plus the ban on raw HTML), run with npm run lint
 ├── jsconfig.json                 *the `@/*` → `src/*` import alias
-├── next.config.mjs               *images.remotePatterns: only this site's Cloudinary folders; the Server Action body limit (4mb, for photos)
+├── next.config.mjs               *images.remotePatterns: only this site's Cloudinary folders; the Server Action body limit (4mb, for photos); the security headers and Content Security Policy
 ├── vitest.config.mjs             *node environment, @ → src alias, setup file, mocks and stubs reset per test
 ├── AGENTS.md                     *Next.js agent notes, written and re-added by `next dev`
 ├── CLAUDE.md                     *project context, loaded automatically every session
@@ -140,6 +140,21 @@ These are part of every 3D Web Dev client website. They are restyled per site bu
 
 Optional pieces the template ships so a site can start from them: `FadeInSection`, `ResponsiveImage` (each source's entry in `_data/photos.js` carries `sizes`, how wide it is shown, and `mobileQuery` matches the site's breakpoint), `ResponsiveThemeImage`, `usePhotoGallery`, the `featureOne` to `featureThree` placeholder pages, the RSS feed (`feed.xml/route.js`, `_lib/buildFeed.js` and `_lib/getPosts.js`) the contact form's photo picker (`forms/PhotoPicker.jsx`, `_lib/shrinkPhoto.js` and the body limit in `next.config.mjs`: at most 3 photos, added one at a time, each shrunk to a 1600 px jpg at 0.8, or 0.6 once when still over 1 MB) and the newsletter signup (`forms/NewsletterForm.jsx`, `_lib/subscribeToNewsletter.js`, `newsletter_form.module.css`, the `BUTTONDOWN_API_KEY` var). The feed's items link to a page per post (`docs/cms/posts.md` → A page per post), so a site that keeps the feed builds those pages; its post path is a `FILL:` in `feed.xml/route.js`. In a client website, each one is renamed and used, or deleted once it is clear the site doesn't need it: none is kept unused for later. In the template itself they are kept, and are not raised as dead code.
 
+## Security
+
+What every site has from day one:
+
+- **Security headers** (`next.config.mjs`, on every route): no content-type guessing, no framing by other sites, only the origin sent as referrer to other sites, camera, microphone and location turned off, and HTTPS only for two years. HTTPS only leaves out `includeSubDomains` and `preload`, since a client's domain may have subdomains that aren't ours.
+- **A Content Security Policy** (the same file): the browser loads scripts, styles, fonts and data only from this site, and images only from this site and 3DWD's Cloudinary account. Nothing is framed in either direction, and inline event handlers are blocked. `/_next/image` URLs keep Next.js's own, stricter policy.
+  - **Its limit:** inline scripts are allowed (`'unsafe-inline'`). Next.js puts each page's data, CMS text included, in inline scripts, and a static page can't carry a per-request nonce. Next.js's `experimental.sri` doesn't help (checked in 16.4.6): it only hashes script files. So never rendering CMS text as HTML is the main defence, and the policy limits the damage.
+  - **Development** also allows `'unsafe-eval'` and `ws:`, which React and hot reload need.
+  - **On a Vercel preview,** the policy blocks Vercel's comment toolbar, so its console errors there are expected.
+- **A lint rule against raw HTML** (`eslint.config.mjs`). If a site adds structured data (JSON-LD), one file is exempted from the rule in `eslint.config.mjs`, and it escapes every `<` as `\u003c` in the JSON it writes, since CMS text may be in it.
+- **A dependency check in CI:** `npm audit --omit=dev --audit-level=high`. A new high or critical advisory fails every open PR, sync PRs included, until the package is updated.
+- **GitHub Actions pinned to a full commit SHA,** with the version in a comment, so a moved tag can't change what CI runs. `ci.yml` is never edited here: a pin is updated in client-kit's `templates/ci.yml` (its README says how), then the file is copied.
+
+**What a new site fills in:** when it embeds something from elsewhere (a map, a booking widget), that service's origins in the policy, at the `FILL:` in `next.config.mjs`, and the Embeds row in `docs/site.md`. Add only the origins the browser console reports as blocked, never `*` or `https:`. A site that embeds nothing deletes the marker.
+
 ## Anti-Patterns to Avoid
 
 **Never call the CMS outside `cmsFetch()`:**
@@ -161,7 +176,7 @@ Fast static pages and SEO are why this site exists. Don't use `cookies()`, `head
 Pages and layouts stay Server Components, so they can export `metadata` and call `getX()`. `"use client"` goes only on a small interactive island (the accessibility menu, the contact form, the mobile menu).
 
 **Never render CMS text as HTML:**
-A post paragraph's text is rendered through FormattedText (`docs/cms/posts.md`, Paragraph formatting), which builds `<b>`, `<i>` and `<a>` elements from its markup. All other CMS text is a plain React text node. Never use `dangerouslySetInnerHTML`.
+A post paragraph's text is rendered through FormattedText (`docs/cms/posts.md`, Paragraph formatting), which builds `<b>`, `<i>` and `<a>` elements from its markup. All other CMS text is a plain React text node. Never use `dangerouslySetInnerHTML`, `innerHTML`, `outerHTML` or `insertAdjacentHTML`: `npm run lint` fails on each (Security).
 
 **Never render an empty field:**
 Optional CMS fields may be `null`. Skip them; never render "`null`" or an empty heading.
@@ -240,9 +255,9 @@ A review is read-only. It produces findings; it never edits code. Fixes are thei
 4. **Comments are necessary and true**, and every file keeps an accurate header comment.
 5. **Docs match code:** the architecture tree, `docs/site.md`, Progress, `README.md` and `.env.example` describe what is in the repo.
 6. **The integration still matches `docs/cms/`:** run the "Done when" list of `client-website.md` and of each ability doc this site uses against the code.
-7. **The Anti-Patterns still hold:** `cmsFetch` only, secrets server-only, no browser fetch or browser email, static pages, no HTML injection, no empty fields, no hardcoded content, no aesthetic styling.
+7. **The Anti-Patterns still hold:** `cmsFetch` only, secrets server-only, no browser fetch or browser email, static pages, no HTML injection (no `eslint-disable` of that rule), the security headers still sent, no empty fields, no hardcoded content, no aesthetic styling.
 8. **Every state renders:** for CMS content, nothing returned, optional fields empty, and each content case its ability doc lists; for the contact form, a field missing, a bad email, a send failure and a success; for the accessibility menu, every setting by mouse and by keyboard, on a light and a dark system.
-9. **Tooling is clean:** `npm test`, `npm run lint`, `npm run format` (no diff) and `npm run build` pass, with every page static, and the PR's CI (cms and check, which runs lint, the Prettier check, the tests and the build) is green.
+9. **Tooling is clean:** `npm test`, `npm run lint`, `npm run format` (no diff) and `npm run build` pass, with every page static, and the PR's CI (cms and check, which runs lint, the Prettier check, the tests, the build and `npm audit`) is green.
 
 ### Output
 
@@ -324,6 +339,7 @@ Template: these docs were written from the CMS backend (`rmarafioti/3d_wd_backen
 - Accessibility menu pattern and menu motion (issues #31 and #38, from the Good Boys pilot): settings as `data-` attributes on `<html>`, `light-dark()` themes, `--textScale` on `main` (16, 18, 20 and 22px), `--displayFont`/`--bodyFont`, settings remembered with `public/applyAccessSettings.js`, the menu sliding in from the right and the phone menu sliding down, reduced motion turning both off. `AppWrapper` is gone. The toggle's mobile size (60 × 30) now applies. `ResponsiveImage` takes `mobileQuery`, and each source's `sizes` (with width and height on the mobile `<source>`), so phones fetch a file their width and don't jump; `ResponsiveThemeImage` takes `sizes`. The footer's year is `CurrentYear`. Icon buttons are sized as 1em squares with the padding inside, since the global `button` rule would otherwise resize them.
 - RSS feed and newsletter signup (issue #25), scaffold elements: `/feed.xml` (static, teaser items, guid = the post's id, refreshed by the `cms` tag) and `NewsletterForm` in the Footer, adding subscribers through Buttondown's API (pinned `X-API-Version: 2026-11-10`, double opt-in, a honeypot). The form reuses the contact form's styles, with the field and button on one row. Buttondown is the vendor for Rich's own blog; new-post emails are written by hand in Buttondown until its RSS-to-email add-on is taken. Not yet tested with a real Buttondown key.
 - Contact form through the CMS (issue #28, backend `rmarafioti/3d_wd_backend#126`): `sendContactMessage` posts to `POST /api/public/contact` with the existing `HEADLESS_CMS_*` URL and key; EmailJS and its four vars are gone. A `contactCode` honeypot is checked on the server first; a 400's field messages show next to their fields (`name` → `full_name`, `images.N.content` → photos), and 413, 429, other failures and an unset URL show the general error. The photo picker (scaffold element) adds one photo at a time and turns off at 3, shrinking each to a 1600 px jpg in the browser; `bodySizeLimit` is 4 MB. Tested end to end against the local CMS with the backend session: rows with 0, 1 and 3 photos saved, the honeypot, a bad image, a bad email and a wrong key saved nothing, and a real email with 3 photos arrived. `docs/cms/contact.md` reaches this repo by sync only after the backend is released to production; until then the code's comments point to a file not yet here (it is on client-kit's `feat/contact-ability`).
+- Security baseline (issue #43): the headers, Content Security Policy, raw HTML lint rule, CI dependency check and pinned actions (Security above). `ci.yml` is client-kit's `templates/ci.yml`, changed there first. Existing client sites don't get it from here: it is carried to each on its own branch, starting with one pilot.
 - `next dev` 16.4.6 writes `AGENTS.md`, which is committed.
 
 ## Plan Authoring
